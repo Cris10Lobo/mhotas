@@ -13,10 +13,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"mhotas/cli/tui"
 	"mhotas/internal/config"
-	"mhotas/internal/telemetry"
-	"mhotas/internal/transport"
-	"mhotas/internal/tui"
+	"mhotas/internal/engine"
+	"mhotas/internal/logtail"
 )
 
 func main() {
@@ -41,10 +41,10 @@ func run() error {
 	useTUI := *uiMode == "tui" || (*uiMode == "auto" && isTerminal(os.Stdout))
 
 	// The TUI owns the terminal, so logs must not go to stdout.
-	var tail *tui.LogTail
+	var tail *logtail.LogTail
 	var log *slog.Logger
 	if useTUI {
-		tail = tui.NewLogTail(500)
+		tail = logtail.New(500)
 		log = slog.New(tail)
 	} else {
 		log = slog.New(slog.NewTextHandler(os.Stdout, nil))
@@ -76,19 +76,12 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	backend, startTelemetry, err := newBackend(ctx, *backendName, input, log, cfg)
+	eng, err := engine.Start(ctx, *backendName, input, cfg, *configPath, log)
 	if err != nil {
 		return err
 	}
-	defer backend.Close()
-
-	srv, err := transport.New(cfg, backend, log, *configPath)
-	if err != nil {
-		return fmt.Errorf("starting transport: %w", err)
-	}
-	if startTelemetry != nil {
-		startTelemetry(srv)
-	}
+	defer eng.Close()
+	srv, backend := eng.Server, eng.Backend
 
 	if !useTUI {
 		log.Info("mhotas-server listening", "addr", srv.Addr(), "backend", backend.Name())
@@ -112,9 +105,6 @@ func run() error {
 	}
 	return runErr
 }
-
-// startTelemetryFunc is nil for backends without a SimConnect read path.
-type startTelemetryFunc func(sink telemetry.Sink)
 
 func isTerminal(f *os.File) bool {
 	fi, err := f.Stat()

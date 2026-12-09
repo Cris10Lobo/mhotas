@@ -1,3 +1,4 @@
+// Package tui is the CLI's read-only terminal dashboard.
 package tui
 
 import (
@@ -10,6 +11,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"mhotas/internal/control"
+	"mhotas/internal/engine"
+	"mhotas/internal/logtail"
 	"mhotas/internal/transport"
 )
 
@@ -35,7 +38,7 @@ func tick() tea.Cmd {
 type Model struct {
 	srv     *transport.Server
 	backend control.Output
-	tail    *LogTail
+	tail    *logtail.LogTail
 
 	banner string
 	input  string
@@ -51,7 +54,7 @@ type Model struct {
 	logsReady bool
 }
 
-func New(srv *transport.Server, backend control.Output, tail *LogTail) Model {
+func New(srv *transport.Server, backend control.Output, tail *logtail.LogTail) Model {
 	m := Model{srv: srv, backend: backend, tail: tail, input: inputLabel(backend)}
 
 	// A banner failure is cosmetic; headerBlock falls back to plain text.
@@ -59,7 +62,7 @@ func New(srv *transport.Server, backend control.Output, tail *LogTail) Model {
 		m.banner = banner
 	}
 
-	ip, alts, err := localIPv4()
+	ip, alts, err := engine.LANAddrs()
 	if err != nil {
 		m.qrErr = err
 		return m

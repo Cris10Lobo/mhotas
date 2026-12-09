@@ -55,10 +55,21 @@ jobs:
           GOOS: windows
           GOARCH: amd64
         run: |
-          go build -o ../dist/mhotas-server/mhotas-server.exe ./cmd/mhotas-server
+          go build -o ../dist/mhotas-server/mhotas-server.exe ./cli
           cp config.json ../dist/mhotas-server/
           printf '@echo off\r\ncd /d "%%~dp0"\r\nmhotas-server.exe --backend=simconnect --config=config.json\r\npause\r\n' > ../dist/mhotas-server/start-mhotas.bat
           cd ../dist && zip -r mhotas-server-${{ github.ref_name }}-windows.zip mhotas-server
+
+      - name: Build desktop installer
+        working-directory: server
+        run: |
+          sudo apt-get install -y -qq nsis
+          GOOS=windows GOARCH=amd64 go build -ldflags=-H=windowsgui -o ../dist/desktop/mhotas.exe ./desktop
+          version=${GITHUB_REF_NAME#v}
+          makensis -V2 -DVERSION="$version" -DNUMVERSION="${version%%[-+]*}.0" \
+            -DEXE="$PWD/../dist/desktop/mhotas.exe" -DCONFIG="$PWD/config.json" \
+            -DDLL="$PWD/../dist/mhotas-server/SimConnect.dll" \
+            -DOUTFILE="$PWD/../dist/mhotas-setup-$GITHUB_REF_NAME.exe" desktop/build/installer.nsi
 
       - name: Build APK
         working-directory: app
@@ -72,5 +83,6 @@ jobs:
           generate_release_notes: true
           body: Bundles SimConnect.dll from MSFS 2024 SDK ${{ steps.sdk.outputs.version }}.
           files: |
+            dist/mhotas-setup-${{ github.ref_name }}.exe
             dist/mhotas-server-${{ github.ref_name }}-windows.zip
             dist/mhotas-${{ github.ref_name }}.apk

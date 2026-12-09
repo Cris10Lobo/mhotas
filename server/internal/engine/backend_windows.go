@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package engine
 
 import (
 	"context"
@@ -44,16 +44,19 @@ func newBackend(ctx context.Context, name, input string, log *slog.Logger, cfg c
 
 // syncer (vJoy only) is fed the sim's throttle because a vJoy axis holds its last value.
 func telemetryStarter(ctx context.Context, client *simlink.Client, syncer control.ThrottleSyncer, profiles []config.AircraftProfile, log *slog.Logger) startTelemetryFunc {
-	return func(sink telemetry.Sink) {
+	return func(sink telemetry.Sink) <-chan struct{} {
 		src, err := telemetry.NewSource(client, syncer, profiles, log)
 		if err != nil {
 			log.Error("telemetry source init failed", "err", err)
-			return
+			return nil
 		}
+		done := make(chan struct{})
 		go func() {
+			defer close(done)
 			if err := src.Run(ctx, telemetry.LogChanges(sink, log)); err != nil && !errors.Is(err, context.Canceled) {
 				log.Error("telemetry source stopped", "err", err)
 			}
 		}()
+		return done
 	}
 }

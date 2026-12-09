@@ -31,6 +31,23 @@ var axisLetter = map[uint32]string{
 	vjoylink.AxisX: "X", vjoylink.AxisY: "Y", vjoylink.AxisZ: "Z", vjoylink.AxisRX: "Rx", vjoylink.AxisRZ: "Rz",
 }
 
+// Binding is one vJoy input and the control it carries once bound in MSFS.
+type Binding struct{ Input, Control string }
+
+// Bindings lists the fixed mapping, axes then buttons, for setup screens.
+func Bindings() []Binding {
+	var out []Binding
+	for id := control.AxisPitch; id <= control.AxisSpeedbrake; id++ {
+		out = append(out, Binding{"Axis " + axisLetter[axisUsage[id]], id.String()})
+	}
+	for id := control.ButtonGear; id <= control.ButtonThrottleReverseArm; id++ {
+		if _, used := control.ButtonByName(id.String()); used {
+			out = append(out, Binding{fmt.Sprintf("Button %d", id), id.String()})
+		}
+	}
+	return out
+}
+
 // Sim is the SimConnect connection kept open for telemetry; Backend owns closing it.
 type Sim interface {
 	Ready() bool

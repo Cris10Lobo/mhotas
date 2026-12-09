@@ -41,6 +41,13 @@ jobs:
         run: go vet ./...
       - working-directory: server
         run: go build ./...
+      - name: Installer compiles
+        working-directory: server
+        run: |
+          sudo apt-get install -y -qq nsis
+          go build -o /tmp/mhotas.exe ./desktop
+          makensis -V2 -DVERSION=0.0.0 -DNUMVERSION=0.0.0.0 -DEXE=/tmp/mhotas.exe \
+            -DCONFIG="$PWD/config.json" -DOUTFILE=/tmp/mhotas-installer.exe desktop/build/installer.nsi
 
   fake-phone:
     runs-on: ubuntu-latest

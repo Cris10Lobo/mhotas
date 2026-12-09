@@ -412,6 +412,33 @@ func TestFailsafeNeutralizesAxisAfterTimeout(t *testing.T) {
 	t.Fatal("timed out waiting for failsafe to neutralize pitch while holding throttle")
 }
 
+func TestFailsafeOnStopNeutralizesWithoutTimeout(t *testing.T) {
+	cfg := config.Default()
+	cfg.ListenPort = 0
+	cfg.FailsafeTimeoutMS = 60000
+	srv, backend, client := newTestServer(t, cfg)
+	sendHello(t, client)
+	if _, err := client.Write(protocol.EncodeAxis(2, protocol.Axis{Pitch: 1, Roll: 1, Throttle: 1, Rudder: 1})); err != nil {
+		t.Fatalf("write AXIS: %v", err)
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for p, _ := backend.lastAxis(control.AxisPitch); p != 1; p, _ = backend.lastAxis(control.AxisPitch) {
+		if time.Now().After(deadline) {
+			t.Fatal("AXIS never applied")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	srv.Failsafe()
+
+	pitch, _ := backend.lastAxis(control.AxisPitch)
+	rudder, _ := backend.lastAxis(control.AxisRudder)
+	throttle, _ := backend.lastAxis(control.AxisThrottle)
+	if pitch != 0 || rudder != 0 || throttle != 1 {
+		t.Fatalf("pitch=%v rudder=%v throttle=%v, want 0, 0, held at 1", pitch, rudder, throttle)
+	}
+}
+
 type signedRecorder struct {
 	fakeBackend
 	signed bool
