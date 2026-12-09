@@ -25,9 +25,9 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !define MUI_UNICON "icon.ico"
 !define MUI_ABORTWARNING
 !define MUI_COMPONENTSPAGE_NODESC
-!define MUI_PAGE_HEADER_TEXT "Choose when mHOTAS starts"
-!define MUI_PAGE_HEADER_SUBTEXT "You can change these later in the app's Settings."
-!define MUI_COMPONENTSPAGE_TEXT_TOP "mHOTAS waits quietly in the tray until the sim and your phone connect."
+!define MUI_PAGE_HEADER_TEXT "Startup options"
+!define MUI_PAGE_HEADER_SUBTEXT "These can be changed later in Settings."
+!define MUI_COMPONENTSPAGE_TEXT_TOP "Choose when mHOTAS starts automatically. It runs in the system tray."
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Open mHOTAS"
 !define MUI_FINISHPAGE_RUN_FUNCTION OpenApp
@@ -78,7 +78,7 @@ Section "mHOTAS" SecMain
   WriteRegDWORD HKLM "${UNINST_KEY}" "NoRepair" 1
 SectionEnd
 
-Section "Start with Windows (in the tray)" SecWindows
+Section "Start with Windows" SecWindows
   ExecWait '"$INSTDIR\mhotas.exe" --autostart=windows'
 SectionEnd
 
@@ -101,7 +101,7 @@ Section "Uninstall"
   RMDir /r "$APPDATA\mhotas.exe" ; WebView2's cache, named after the exe
   DeleteRegKey HKLM "${UNINST_KEY}"
 
-  MessageBox MB_YESNO|MB_DEFBUTTON2 "Also delete your mHOTAS settings and calibration?" /SD IDNO IDNO keep
+  MessageBox MB_YESNO|MB_DEFBUTTON2 "Remove mHOTAS settings and calibration data?" /SD IDNO IDNO keep
     RMDir /r "$APPDATA\mhotas"
   keep:
 SectionEnd

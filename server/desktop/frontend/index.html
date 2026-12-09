@@ -20,9 +20,6 @@
   * { box-sizing: border-box; }
   body { margin: 0; font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
          background: var(--bg); color: var(--text); user-select: none; }
-  header { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
-  header img { width: 28px; height: 28px; border-radius: 6px; }
-  header h1 { font-size: 16px; letter-spacing: .5px; margin: 0; flex: 1; }
   main { padding: 20px; display: grid; gap: 16px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
   .card h2 { font-size: 15px; margin: 0 0 12px; }
@@ -63,29 +60,21 @@
 </style>
 </head>
 <body>
-<header>
-  <picture>
-    <source srcset="logo_dark.png" media="(prefers-color-scheme: dark)">
-    <img src="logo_light.png" alt="">
-  </picture>
-  <h1>mHOTAS</h1>
-  <span id="summary" class="muted"></span>
-</header>
-
 <main id="setup" hidden>
   <div class="card" id="step-input">
     <div class="steps">Step 1 of 3</div>
-    <h2>How should mHOTAS fly the plane?</h2>
+    <h2>Input mode</h2>
+    <p class="muted">Choose how mHOTAS sends controls to MSFS. You can change this later.</p>
     <div class="options">
       <div class="option" data-input="vjoy">
-        <b>vJoy (recommended)</b>
-        <span class="muted">A virtual joystick you bind in MSFS like any controller. Needs the free
-        <a data-url="https://github.com/BrunnerInnovation/vJoy/releases">vJoy driver</a> with device 1
-        set to axes X, Y, Z, Rx, Rz and 15 buttons.</span>
+        <b>vJoy (default)</b>
+        <span class="muted">Uses a virtual joystick that you bind in the MSFS controls menu. Requires the
+        <a data-url="https://github.com/BrunnerInnovation/vJoy/releases">vJoy driver</a>, with device 1
+        configured for axes X, Y, Z, Rx, Rz and 15 buttons.</span>
       </div>
       <div class="option" data-input="simconnect">
         <b>SimConnect</b>
-        <span class="muted">Sends every control straight to the sim. Nothing else to install or bind.</span>
+        <span class="muted">Sends controls directly through SimConnect. No extra software or bindings needed.</span>
       </div>
     </div>
     <div id="setup-error" class="error" hidden></div>
@@ -94,17 +83,18 @@
 
   <div class="card" id="step-bind" hidden>
     <div class="steps">Step 2 of 3</div>
-    <h2>Bind vJoy in MSFS</h2>
-    <p class="muted">In MSFS, open Controls, pick <b>vJoy Device</b> and bind each input below. MSFS saves
-    them in a profile, so you only do this once.</p>
+    <h2>vJoy bindings</h2>
+    <p class="muted">In MSFS, go to Controls, select <b>vJoy Device</b> and assign the inputs below.
+    MSFS saves them to the device profile.</p>
     <table><thead><tr><th>vJoy</th><th>Control</th><th>MSFS binding</th></tr></thead><tbody class="bindings"></tbody></table>
     <div class="actions"><button id="bind-back">Back</button><button class="primary" id="bind-next">Continue</button></div>
   </div>
 
   <div class="card" id="step-pair" hidden>
     <div class="steps" id="pair-step">Step 3 of 3</div>
-    <h2>Connect your phone</h2>
-    <p class="muted">Put the phone on the same Wi-Fi as this PC, open mHOTAS and tap <b>Scan QR code</b>.</p>
+    <h2>Connect phone</h2>
+    <p class="muted">Connect the phone to the same network as this PC. In the mHOTAS app, tap
+    <b>Scan QR code</b> or enter the address below.</p>
     <div class="connect"></div>
     <div class="actions"><button id="pair-back">Back</button><button class="primary" id="pair-done">Finish</button></div>
   </div>
@@ -113,7 +103,7 @@
 <main id="home" hidden>
   <div class="grid">
     <div class="card">
-      <h2>Connect your phone</h2>
+      <h2>Connect phone</h2>
       <div class="connect"></div>
     </div>
     <div class="card">
@@ -124,24 +114,24 @@
         <span class="segmented"><button data-set-input="vjoy">vJoy</button><button data-set-input="simconnect">SimConnect</button></span>
       </div>
       <div id="error" class="error" hidden><div id="error-text"></div>
-        <div class="actions" style="margin-top:8px"><button id="retry">Try again</button></div></div>
+        <div class="actions" style="margin-top:8px"><button id="retry">Retry</button></div></div>
     </div>
   </div>
 
   <div class="card">
     <h2>Settings</h2>
-    <label class="toggle"><input type="checkbox" id="auto-windows"> Start with Windows (in the tray)</label>
-    <label class="toggle" style="margin-top:8px"><input type="checkbox" id="auto-msfs"> Start with MSFS 2024 <span id="msfs-missing" class="muted" hidden>(no MSFS 2024 install found)</span></label>
+    <label class="toggle"><input type="checkbox" id="auto-windows"> Start with Windows</label>
+    <label class="toggle" style="margin-top:8px"><input type="checkbox" id="auto-msfs"> Start with MSFS 2024 <span id="msfs-missing" class="muted" hidden>(MSFS 2024 not found)</span></label>
     <div id="auto-error" class="error" hidden></div>
     <details id="bind-details" style="margin-top:12px">
       <summary>vJoy bindings</summary>
       <table style="margin-top:8px"><thead><tr><th>vJoy</th><th>Control</th><th>MSFS binding</th></tr></thead><tbody class="bindings"></tbody></table>
     </details>
-    <div class="actions" style="justify-content:flex-start"><button id="open-folder">Open config and log folder</button></div>
+    <div class="actions" style="justify-content:flex-start"><button id="open-folder">Open config folder</button></div>
   </div>
 
   <div class="card">
-    <h2>Recent activity</h2>
+    <h2>Log</h2>
     <pre id="log"></pre>
   </div>
 </main>
@@ -173,7 +163,7 @@ async function renderConnect() {
     ? `<div class="error">${esc(c.Error)}</div>`
     : `<img class="qr" src="${c.QR}" alt="QR code for ${esc(c.Addr)}">
        <div class="addr">${esc(c.Addr)}</div>
-       ${c.AltAddrs?.length ? `<p class="center muted">Stuck on Connecting? Try ${c.AltAddrs.map(esc).join(", ")}</p>` : ""}`;
+       ${c.AltAddrs?.length ? `<p class="center muted">Other addresses: ${c.AltAddrs.map(esc).join(", ")}</p>` : ""}`;
   for (const el of $$(".connect")) el.innerHTML = html;
 }
 
@@ -204,7 +194,7 @@ async function saveAutostart() {
 
 function phoneText(s) {
   if (s.PhoneConnected) return s.PhoneName || "Connected";
-  if (s.PhoneSeenAgo < 0) return "Waiting for phone…";
+  if (s.PhoneSeenAgo < 0) return "Not connected";
   return `Disconnected (last seen ${s.PhoneSeenAgo}s ago)`;
 }
 
@@ -213,9 +203,8 @@ async function refresh() {
   if (!s.SetupDone && !inWizard) { inWizard = true; show("#step-input"); }
   $("#setup").hidden = !inWizard;
   $("#home").hidden = inWizard;
-  $("#summary").textContent = !s.SetupDone ? "Setup" : s.Error ? "Error" : s.SimReady && s.PhoneConnected ? "Ready to fly" : "";
 
-  $("#sim").textContent = s.SimReady ? "Connected" : "Waiting for MSFS 2024…";
+  $("#sim").textContent = s.SimReady ? "Connected" : "Not connected";
   $("#sim-dot").className = "dot" + (s.Error ? " bad" : s.SimReady ? " ok" : "");
   $("#phone").textContent = phoneText(s);
   $("#phone-dot").className = "dot" + (s.PhoneConnected ? " ok" : "");

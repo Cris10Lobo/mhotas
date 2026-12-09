@@ -86,7 +86,7 @@ Use vJoy, a virtual joystick you bind in MSFS's controls menu like any other dev
 Grab the latest files from the [Releases page](https://github.com/Cris10Lobo/mhotas/releases):
 
 - `mhotas-<version>.apk` for your Android phone
-- `mHOTAS-Setup-<version>.exe` for your PC (or `mhotas-server-<version>-windows.zip` if you'd rather
+- `mhotas-setup-<version>.exe` for your PC (or `mhotas-server-<version>-windows.zip` if you'd rather
   run the command-line server, see [Command-line server](#command-line-server))
 
 ### 2. Install the app on Android
@@ -120,16 +120,16 @@ Skip this if you'll use the SimConnect input mode (see [SimConnect input mode](#
 
 ### 4. Install mHOTAS on the PC
 
-1. Run `mHOTAS-Setup-<version>.exe`. The installer isn't code-signed yet, so Windows SmartScreen may
+1. Run `mhotas-setup-<version>.exe`. The installer isn't code-signed yet, so Windows SmartScreen may
    warn about an unknown publisher: click More info, then Run anyway.
-2. Choose when mHOTAS starts: with Windows, with MSFS 2024, or both (both are ticked by default).
-   It waits in the tray either way, like Navigraph Simlink. You can change this later in Settings.
-3. Open mHOTAS. A short setup asks for the input mode (vJoy or SimConnect), shows the vJoy bindings,
-   then the QR code for the phone.
+2. Choose whether mHOTAS starts with Windows, with MSFS 2024, or both (both are selected by default).
+   It runs in the system tray. You can change this later in Settings.
+3. Open mHOTAS. Setup asks for the input mode (vJoy or SimConnect), shows the vJoy bindings, and then
+   shows the QR code for the phone.
 
 The installer includes `SimConnect.dll`, so you don't need the MSFS SDK, and it allows mHOTAS through
 Windows Firewall. Closing the window keeps mHOTAS running in the tray; right-click the tray icon to quit.
-Your settings and the log are in `%APPDATA%\mhotas` (Settings, Open config and log folder).
+Your settings and the log are in `%APPDATA%\mhotas` (Settings, Open config folder).
 
 ### 5. Connect the phone
 

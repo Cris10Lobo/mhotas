@@ -64,7 +64,7 @@ A Wails v3 app (Wails needs Go 1.26, hence the module's `go` line). The window i
 `frontend/index.html`, no npm or bundler: it loads `/wails/runtime.js` and calls the exported methods of
 `Service` (`service.go`) as `wails.Call.ByName("main.Service.<Method>")`, polling `Status` once a second.
 Windows builds need no cgo, so it cross-compiles from WSL like the rest: `make desktop` builds and runs
-it. `rsrc_windows_amd64.syso` (icon + manifest, from `build/`) is committed; regenerate it after
+it. `resource_windows_amd64.syso` (icon + manifest, from `build/`) is committed; regenerate it after
 changing the icon (command in `main.go`'s doc comment). The installed app keeps its config and log in
 `%APPDATA%\mhotas` (seeded from the `config.json` installed next to the exe), saves the chosen input in
 the config's `input` field, and closing the window only hides it to the tray. `--autostart=off|windows|msfs`
@@ -262,7 +262,7 @@ for the mechanism. Do not hand-roll positioning for a new control on this screen
 
 Open-source (MIT), not published to app stores; the app is meant to be sideloaded. Bundle ID is
 `com.mhotas.app` on both platforms. Pushing a `v*` tag runs `.github/workflows/release.yml`, which
-attaches the Android APK, the Windows installer (`mHOTAS-Setup-<tag>.exe`, NSIS via `makensis` on the
+attaches the Android APK, the Windows installer (`mhotas-setup-<tag>.exe`, NSIS via `makensis` on the
 Ubuntu runner, unsigned so SmartScreen warns) and a command-line server zip (exe, `SimConnect.dll`,
 default `config.json`, `start-mhotas.bat`) to a GitHub release. `SimConnect.dll` is deliberately not in git: the MSFS SDK EULA
 doesn't clearly allow redistributing it, so it ships only as a release asset (as Little Navmap does),

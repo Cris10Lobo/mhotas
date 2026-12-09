@@ -69,7 +69,7 @@ jobs:
           makensis -V2 -DVERSION="$version" -DNUMVERSION="${version%%-*}.0" \
             -DEXE="$PWD/../dist/desktop/mhotas.exe" -DCONFIG="$PWD/config.json" \
             -DDLL="$PWD/../dist/mhotas-server/SimConnect.dll" \
-            -DOUTFILE="$PWD/../dist/mHOTAS-Setup-$GITHUB_REF_NAME.exe" desktop/build/installer.nsi
+            -DOUTFILE="$PWD/../dist/mhotas-setup-$GITHUB_REF_NAME.exe" desktop/build/installer.nsi
 
       - name: Build APK
         working-directory: app
@@ -83,6 +83,6 @@ jobs:
           generate_release_notes: true
           body: Bundles SimConnect.dll from MSFS 2024 SDK ${{ steps.sdk.outputs.version }}.
           files: |
-            dist/mHOTAS-Setup-${{ github.ref_name }}.exe
+            dist/mhotas-setup-${{ github.ref_name }}.exe
             dist/mhotas-server-${{ github.ref_name }}-windows.zip
             dist/mhotas-${{ github.ref_name }}.apk

@@ -4,9 +4,9 @@
 // as the CLI, behind a window with a setup wizard, the pairing QR code and
 // live status. Closing the window keeps it running in the tray.
 //
-// rsrc_windows_amd64.syso carries the exe's icon and manifest; regenerate it
-// after changing build/icon.ico or build/mhotas.exe.manifest with
-// `wails3 generate syso -icon build/icon.ico -manifest build/mhotas.exe.manifest`.
+// resource_windows_amd64.syso carries the exe's icon and manifest; regenerate
+// it after changing build/icon.ico or build/app.manifest with `wails3 generate
+// syso -icon build/icon.ico -manifest build/app.manifest -out resource_windows_amd64.syso`.
 package main
 
 import (
@@ -19,7 +19,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -153,18 +152,18 @@ func seedConfig(dir string) (string, error) {
 }
 
 func (s Status) Tooltip() string {
-	sim, phone := "waiting for MSFS", "waiting for phone"
-	if s.SimReady {
-		sim = "sim connected"
-	}
-	if s.PhoneConnected {
-		phone = strings.TrimSpace("phone " + s.PhoneName + " connected")
-	}
 	switch {
 	case !s.SetupDone:
-		return "mHOTAS · finish setup"
+		return "mHOTAS - setup required"
 	case s.Error != "":
-		return "mHOTAS · error, open for details"
+		return "mHOTAS - error"
 	}
-	return "mHOTAS · " + sim + " · " + phone
+	sim, phone := "not connected", "not connected"
+	if s.SimReady {
+		sim = "connected"
+	}
+	if s.PhoneConnected {
+		phone = "connected"
+	}
+	return "mHOTAS\nSim: " + sim + "\nPhone: " + phone
 }
