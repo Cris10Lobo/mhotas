@@ -147,7 +147,7 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
 const msfsBinding = {
-  pitch: "Elevator axis", roll: "Ailerons axis", throttle: "Throttle axis", rudder: "Rudder axis",
+  pitch: "Elevator axis", roll: "Ailerons axis", rudder: "Rudder axis",
   speedbrake: "Spoilers axis", gear: "Toggle landing gear", parking_brake: "Toggle parking brake",
   pause: "Toggle pause", flap_incr: "Increase flaps", flap_decr: "Decrease flaps", toe_brake: "Brakes (hold)",
   spoiler_arm: "Toggle arm spoilers", autopilot_disconnect: "Autopilot off", trim_up: "Elevator trim up",
@@ -178,9 +178,17 @@ async function renderConnect() {
   for (const el of $$(".connect")) el.innerHTML = html;
 }
 
-async function renderBindings() {
-  const rows = (await call("VJoyBindings")).map((b) =>
-    `<tr><td>${esc(b.Input)}</td><td>${esc(b.Control.replaceAll("_", " "))}</td><td>${esc(msfsBinding[b.Control] ?? "")}</td></tr>`).join("");
+let bindings = [];
+let shownSigned = null;
+
+// The throttle axis must be bound with the range matching the server's
+// throttle mode, which the phone can change, so this re-renders on change.
+function renderBindings(signed) {
+  if (signed === shownSigned) return;
+  shownSigned = signed;
+  const throttle = signed ? "Throttle axis (-100 to 100%, reverse on the axis)" : "Throttle axis (0 to 100%)";
+  const rows = bindings.map((b) =>
+    `<tr><td>${esc(b.Input)}</td><td>${esc(b.Control.replaceAll("_", " "))}</td><td>${esc(b.Control === "throttle" ? throttle : msfsBinding[b.Control] ?? "")}</td></tr>`).join("");
   for (const el of $$(".bindings")) el.innerHTML = rows;
 }
 
@@ -221,6 +229,7 @@ async function refresh() {
   $("#phone-dot").className = "dot" + (s.PhoneConnected ? " ok" : "");
   for (const b of $$("[data-set-input]")) b.classList.toggle("on", b.dataset.setInput === s.Input);
   $("#bind-details").hidden = s.Input !== "vjoy";
+  renderBindings(s.SignedThrottle);
   $("#error").hidden = !(s.Error || saveError);
   $("#error-text").textContent = saveError || s.Error;
 
@@ -277,7 +286,8 @@ $("#auto-msfs").addEventListener("change", saveAutostart);
 $("#open-folder").addEventListener("click", () => call("OpenDataFolder"));
 document.addEventListener("click", (e) => { if (e.target.dataset.url) call("OpenURL", e.target.dataset.url); });
 
-await Promise.all([renderConnect(), renderBindings(), renderAutostart()]);
+bindings = await call("VJoyBindings");
+await Promise.all([renderConnect(), renderAutostart()]);
 await refresh();
 setInterval(refresh, 1000);
 setInterval(renderConnect, 5000);

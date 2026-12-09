@@ -130,7 +130,8 @@ Skip this if you'll use the SimConnect input mode (see [SimConnect input mode](#
 
 The installer includes `SimConnect.dll`, so you don't need the MSFS SDK, and it allows mHOTAS through
 Windows Firewall. Closing the window keeps mHOTAS running in the tray; right-click the tray icon to quit.
-Your settings and the log are in `%APPDATA%\mhotas` (Settings, Open config folder).
+Your settings and the log are in `%APPDATA%\mhotas` (Settings, Open config folder). Uninstalling
+keeps them, so a reinstall picks up your calibration; delete that folder to start fresh.
 
 ### 5. Connect the phone
 

@@ -82,6 +82,9 @@ Section "mHOTAS" SecMain
   ; applies it for each user at their next launch (the Finish page's
   ; "Open mHOTAS" launches it as the signed-in user).
   WriteRegStr HKLM "Software\mHOTAS" "Startup" ""
+  ; Lets the app tell a reinstall from the install it already applied.
+  System::Call 'kernel32::GetSystemTimeAsFileTime(*l .r0)'
+  WriteRegStr HKLM "Software\mHOTAS" "InstallId" "$0"
 
   WriteRegStr HKLM "${UNINST_KEY}" "DisplayName" "mHOTAS"
   WriteRegStr HKLM "${UNINST_KEY}" "DisplayVersion" "${VERSION}"
@@ -123,8 +126,6 @@ Section "Uninstall"
   RMDir /r "$APPDATA\mhotas.exe" ; WebView2's cache, named after the exe
   DeleteRegKey HKLM "${UNINST_KEY}"
   DeleteRegKey HKLM "Software\mHOTAS"
-
-  MessageBox MB_YESNO|MB_DEFBUTTON2 "Remove mHOTAS settings and calibration data?" /SD IDNO IDNO keep
-    RMDir /r "$APPDATA\mhotas"
-  keep:
+  ; Settings (%APPDATA%\mhotas) are kept: the elevated uninstaller's
+  ; $APPDATA may belong to another admin account, not the user's.
 SectionEnd

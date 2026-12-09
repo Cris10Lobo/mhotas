@@ -34,6 +34,18 @@ func TestAddKeepsOtherAddonsAndRemoveRestoresFile(t *testing.T) {
 	}
 }
 
+func TestRemoveLeavesCommentedOutBlocksAlone(t *testing.T) {
+	doc := strings.Replace(fsuipc, "  <Launch.Addon>\r\n",
+		"  <!-- <Launch.Addon> <Name>mHOTAS</Name> disabled -->\r\n  <Launch.Addon>\r\n", 1)
+	added, err := addEntry(doc, `C:\a\mhotas.exe`, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := removeEntry(added); got != doc {
+		t.Errorf("comment or file changed:\n%s", got)
+	}
+}
+
 func TestAddReplacesOldEntry(t *testing.T) {
 	once, _ := addEntry(newDoc, `C:\old\mhotas.exe`, "")
 	twice, _ := addEntry(once, `C:\new\mhotas.exe`, "")

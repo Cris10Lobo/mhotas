@@ -44,12 +44,13 @@ type Server struct {
 // deviceLivenessTimeout mirrors the app's UdpClient liveness check.
 const deviceLivenessTimeout = 3 * time.Second
 
-// Status is a display snapshot for the TUI.
+// Status is a display snapshot for the TUI and the desktop window.
 type Status struct {
 	ListenAddr      string
 	DeviceName      string
 	DeviceConnected bool
 	LastPhoneSeen   time.Time
+	SignedThrottle  bool // live: the phone can change it
 }
 
 func (s *Server) Status() Status {
@@ -60,6 +61,7 @@ func (s *Server) Status() Status {
 		DeviceName:      s.deviceName,
 		DeviceConnected: s.clientAddr != nil && time.Since(s.lastRxAt) < deviceLivenessTimeout,
 		LastPhoneSeen:   s.lastRxAt,
+		SignedThrottle:  s.cfg.Throttle.SignedThrottle,
 	}
 }
 
@@ -560,6 +562,20 @@ func (s *Server) checkFailsafe(timeout time.Duration) {
 	}
 
 	s.log.Warn("AXIS timeout, applying failsafe", "timeout", timeout)
+	s.applyAllFailsafe()
+}
+
+// Failsafe applies each axis's failsafe policy now. Call it once Run has
+// returned and before closing the backend, so stopping the server (an input
+// switch, quitting) doesn't leave the sim holding the last deflection.
+func (s *Server) Failsafe() {
+	s.mu.Lock()
+	s.failsafeApplied = true
+	s.mu.Unlock()
+	s.applyAllFailsafe()
+}
+
+func (s *Server) applyAllFailsafe() {
 	s.applyFailsafe(control.AxisPitch, s.axisConfig(control.AxisPitch))
 	s.applyFailsafe(control.AxisRoll, s.axisConfig(control.AxisRoll))
 	s.applyFailsafe(control.AxisThrottle, s.axisConfig(control.AxisThrottle))

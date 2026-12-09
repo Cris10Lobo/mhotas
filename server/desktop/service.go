@@ -52,6 +52,7 @@ type Status struct {
 	PhoneConnected bool
 	PhoneName      string
 	PhoneSeenAgo   int // seconds; -1 if no phone has connected yet
+	SignedThrottle bool
 	Error          string
 }
 
@@ -75,7 +76,7 @@ func (s *Service) Status() Status {
 	}
 	st.SimReady = s.eng.Backend.Ready()
 	ps := s.eng.Server.Status()
-	st.PhoneConnected, st.PhoneName = ps.DeviceConnected, ps.DeviceName
+	st.PhoneConnected, st.PhoneName, st.SignedThrottle = ps.DeviceConnected, ps.DeviceName, ps.SignedThrottle
 	if !ps.LastPhoneSeen.IsZero() {
 		st.PhoneSeenAgo = int(time.Since(ps.LastPhoneSeen).Seconds())
 	}

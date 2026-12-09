@@ -52,13 +52,15 @@ func Start(ctx context.Context, backendName, input string, cfg config.Config, co
 	return e, nil
 }
 
-// Close stops telemetry and waits for it before closing the backend: the
-// telemetry worker can write the vJoy throttle, and a restart re-acquires
-// the same device.
+// Close stops telemetry and waits for it, applies the axis failsafe, then
+// closes the backend: the telemetry worker can write the vJoy throttle, a
+// restart re-acquires the same device, and the sim shouldn't keep the last
+// deflection while nothing is driving it. Call it after Server.Run returns.
 func (e *Engine) Close() error {
 	e.cancel()
 	if e.telemetryDone != nil {
 		<-e.telemetryDone
 	}
+	e.Server.Failsafe()
 	return e.Backend.Close()
 }

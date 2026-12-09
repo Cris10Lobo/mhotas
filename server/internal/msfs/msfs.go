@@ -138,7 +138,9 @@ func addEntry(doc, exe, args string) (string, error) {
 }
 
 // removeEntry drops every Launch.Addon block naming us, with the whitespace
-// before it, so add-then-remove gives back the original layout.
+// before it, so add-then-remove gives back the original layout. Comments are
+// copied through untouched: a commented-out block must not be taken for a
+// real one.
 func removeEntry(doc string) string {
 	const open, close = "<Launch.Addon>", "</Launch.Addon>"
 	var b strings.Builder
@@ -146,6 +148,16 @@ func removeEntry(doc string) string {
 		i := strings.Index(doc, open)
 		if i < 0 {
 			break
+		}
+		if c := strings.Index(doc[:i], "<!--"); c >= 0 {
+			e := strings.Index(doc[c:], "-->")
+			if e < 0 {
+				break
+			}
+			end := c + e + len("-->")
+			b.WriteString(doc[:end])
+			doc = doc[end:]
+			continue
 		}
 		j := strings.Index(doc[i:], close)
 		if j < 0 {

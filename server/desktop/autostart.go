@@ -24,15 +24,17 @@ const (
 // applyInstallChoice applies the installer's startup choices for whoever runs
 // the app. The installer runs elevated, possibly as another account, so it
 // only records the choice (HKLM\Software\mHOTAS "Startup", e.g.
-// "windows,msfs,"). Each option is applied once per installer value and
-// remembered only on success, so a later change in Settings sticks while a
-// failure (MSFS not installed yet) is retried on the next launch.
+// "windows,msfs,", plus a per-install "InstallId"). Each option is applied
+// once per installation and value, and remembered only on success, so a
+// later change in Settings sticks, a failure (MSFS not installed yet) is
+// retried on the next launch, and a reinstall applies again.
 func applyInstallChoice(dir string, log func(msg string, args ...any)) {
 	k, err := registry.OpenKey(registry.LOCAL_MACHINE, installKey, registry.QUERY_VALUE)
 	if err != nil {
 		return // not installed, e.g. make desktop
 	}
 	choice, _, err := k.GetStringValue("Startup")
+	id, _, _ := k.GetStringValue("InstallId")
 	k.Close()
 	if err != nil {
 		return
@@ -43,7 +45,7 @@ func applyInstallChoice(dir string, log func(msg string, args ...any)) {
 	var keep []string
 	for opt, set := range map[string]func(bool) error{"windows": setWindowsAutostart, "msfs": setMSFSAutostart} {
 		want := strings.Contains(choice, opt)
-		done := fmt.Sprintf("%s=%t", opt, want)
+		done := fmt.Sprintf("%s:%s=%t", id, opt, want)
 		if slices.Contains(applied, done) {
 			keep = append(keep, done)
 			continue
