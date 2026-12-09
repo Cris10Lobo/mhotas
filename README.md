@@ -86,7 +86,8 @@ Use vJoy, a virtual joystick you bind in MSFS's controls menu like any other dev
 Grab the latest files from the [Releases page](https://github.com/Cris10Lobo/mhotas/releases):
 
 - `mhotas-<version>.apk` for your Android phone
-- `mhotas-server-<version>-windows.zip` for your PC
+- `mHOTAS-Setup-<version>.exe` for your PC (or `mhotas-server-<version>-windows.zip` if you'd rather
+  run the command-line server, see [Command-line server](#command-line-server))
 
 ### 2. Install the app on Android
 
@@ -115,29 +116,32 @@ With a free Apple ID the app stops launching after 7 days and you'll have to run
 1. Install vJoy and open Configure vJoy.
 2. On device 1, enable the axes X, Y, Z, Rx and Rz, set the number of buttons to 15, and click Apply.
 
-### 4. Start the server
+Skip this if you'll use the SimConnect input mode (see [SimConnect input mode](#simconnect-input-mode)).
 
-1. Unzip `mhotas-server-<version>-windows.zip` anywhere you like. Keep all the files together in one
-   folder. The zip includes `SimConnect.dll`, the library the server uses to talk to MSFS, so you
-   don't need to install the MSFS SDK.
-2. Start MSFS 2024 and load into a flight.
-3. Double-click `start-mhotas.bat`. The first time, Windows Firewall will ask whether to allow
-   mhotas-server on the network. Allow it on private networks, or the phone can't reach it.
-4. The server asks which input mode to use. Press Enter for vJoy.
+### 4. Install mHOTAS on the PC
 
-The server window shows a QR code and the address it's listening on (port 9750 by default).
+1. Run `mHOTAS-Setup-<version>.exe`. The installer isn't code-signed yet, so Windows SmartScreen may
+   warn about an unknown publisher: click More info, then Run anyway.
+2. Choose when mHOTAS starts: with Windows, with MSFS 2024, or both (both are ticked by default).
+   It waits in the tray either way, like Navigraph Simlink. You can change this later in Settings.
+3. Open mHOTAS. A short setup asks for the input mode (vJoy or SimConnect), shows the vJoy bindings,
+   then the QR code for the phone.
+
+The installer includes `SimConnect.dll`, so you don't need the MSFS SDK, and it allows mHOTAS through
+Windows Firewall. Closing the window keeps mHOTAS running in the tray; right-click the tray icon to quit.
+Your settings and the log are in `%APPDATA%\mhotas` (Settings, Open config and log folder).
 
 ### 5. Connect the phone
 
-Open mHOTAS on the phone and tap Scan QR code, then point the camera at the QR code in the server
+Open mHOTAS on the phone and tap Scan QR code, then point the camera at the QR code in the mHOTAS
 window. If scanning doesn't work, type the IP address and port shown under the QR code instead.
 
 Hold the phone the way you want to fly and tap Calibrate at the top of the screen to set that as neutral.
 
 ### 6. Bind the controls in MSFS
 
-In MSFS, go to Controls, select vJoy Device, and bind each input. The server also prints this table
-when it starts.
+In MSFS, go to Controls, select vJoy Device, and bind each input. The mHOTAS window shows this table
+too (Settings, vJoy bindings).
 
 | vJoy | Control | MSFS binding |
 |------|---------|--------------|
@@ -172,7 +176,8 @@ You only have to do this once. MSFS saves the bindings in a profile.
 - Autothrottle: while it's on, the throttle lever shows an A/T badge and the server stops moving the
   vJoy throttle to match the sim, so it doesn't knock autothrottle off.
 - Calibration (Settings, Calibration): dead zone, response curve (expo), invert and smoothing for each
-  axis. Changes apply right away and the server saves them to `config.json` next to the exe.
+  axis. Changes apply right away and the server saves them to its `config.json` (`%APPDATA%\mhotas` for
+  the installed app, next to the exe for the command-line server).
 - Reverse speedbrake (Settings, Speedbrake): turn on if the sim deploys when the phone's lever is
   retracted, instead of changing the binding in MSFS.
 - Aircraft profiles (`aircraft` in `config.json`): some aircraft, like the FlyByWire A32NX, keep their
@@ -182,23 +187,37 @@ You only have to do this once. MSFS saves the bindings in a profile.
 
 ## SimConnect input mode
 
-Instead of vJoy, the server can send every control as a SimConnect event. Pick `simconnect` when the
-server asks, or edit `start-mhotas.bat` and add `--input=simconnect`. You don't need vJoy or any MSFS
+Instead of vJoy, the server can send every control as a SimConnect event. Pick SimConnect during
+setup or under Input in the mHOTAS window (command-line server: pick `simconnect` when it asks, or add
+`--input=simconnect` to `start-mhotas.bat`). You don't need vJoy or any MSFS
 bindings in this mode. The two modes never mix: if vJoy
 is selected and isn't set up right, the server stops and tells you what's missing instead of switching
 modes on its own.
 
+## Command-line server
+
+The release zip has the same server without a window, for people who prefer a terminal:
+
+1. Unzip `mhotas-server-<version>-windows.zip` anywhere and keep the files together (it includes
+   `SimConnect.dll`).
+2. Double-click `start-mhotas.bat`. The first time, Windows Firewall asks whether to allow
+   mhotas-server on the network: allow it on private networks, or the phone can't reach it.
+3. Pick the input mode (Enter for vJoy). The terminal shows the QR code, status and log.
+
+Don't run it and the installed app at the same time: both listen on port 9750.
+
 ## Troubleshooting
 
 - The app says it's connecting and never connects: make sure the phone and PC are on the same network
-  and that Windows Firewall allows mhotas-server. Guest Wi-Fi networks often block devices from
+  and that Windows Firewall allows mHOTAS (the installer adds the rule; the command-line server asks
+  the first time). Guest Wi-Fi networks often block devices from
   talking to each other.
-- The server exits saying a vJoy axis or button is missing: open Configure vJoy and check device 1 has
+- mHOTAS says a vJoy axis or button is missing: open Configure vJoy and check device 1 has
   X, Y, Z, Rx, Rz and 15 buttons.
 - Controls do nothing in the sim: check the bindings in MSFS are on the vJoy Device, not your keyboard
   or another controller profile.
 - The server logs an error about SimConnect.dll: `SimConnect.dll` has to be in the same folder as
-  `mhotas-server.exe`. Unzip the release again if it went missing.
+  the exe. Reinstall, or unzip the release again, if it went missing.
 - The server stays on "Connecting" for SimConnect: MSFS has to be running. The server keeps retrying,
   so you can start it before or after the sim.
 - If the phone loses connection mid-flight, pitch, roll and rudder go back to neutral after about half
@@ -209,17 +228,19 @@ modes on its own.
 The repo has three parts:
 
 - `server/`: the Go server for the PC. It talks to SimConnect and vJoy and listens for the phone over UDP.
+  `server/cli` is the command-line server, `server/desktop` the installable tray app, and both share
+  the packages in `server/internal`.
 - `app/`: the Flutter app for Android and iOS.
 - `tools/udp-fake-phone/`: sends fake phone packets so you can test the server without a phone or MSFS.
 
 The UDP protocol between the app and the server is described in [docs/protocol.md](docs/protocol.md).
 
-You need Go 1.25 or newer and the Flutter SDK. The server only talks to the sim on Windows, but it
+You need Go 1.26 or newer and the Flutter SDK. The server only talks to the sim on Windows, but it
 builds anywhere, and the `log` backend runs without MSFS:
 
 ```sh
 cd server
-go run ./cmd/mhotas-server --backend=log
+go run ./cli --backend=log
 
 # in another terminal
 cd tools/udp-fake-phone
@@ -240,9 +261,12 @@ environment variable is set, the server uses that path. Otherwise it looks next 
 then in the usual MSFS 2024 SDK install folders. Installing the SDK from Developer Mode
 in MSFS is the simplest way to get it.
 
-Pushing a tag like `v0.1.0-alpha.1` builds the APK and the Windows server and attaches them to a
-GitHub release. `SimConnect.dll` isn't in this repo. The release workflow downloads the newest MSFS
-2024 SDK installer from Microsoft, pulls the DLL out of it and puts it in the server zip. The release
+`make desktop` builds the tray app and runs it from WSL (the desktop app is Windows-only; it uses Wails,
+which needs no C compiler for Windows builds).
+
+Pushing a tag like `v0.1.0-alpha.1` builds the APK, the Windows installer and the command-line server
+zip and attaches them to a GitHub release. `SimConnect.dll` isn't in this repo. The release workflow downloads the newest MSFS
+2024 SDK installer from Microsoft, pulls the DLL out of it and puts it in the server zip and the installer. The release
 notes say which SDK version it came from.
 
 ## License

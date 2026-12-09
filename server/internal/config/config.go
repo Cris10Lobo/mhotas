@@ -64,6 +64,9 @@ var TelemetryFields = []string{"flaps_index", "flaps_max", "throttle_quadrant", 
 
 // Config is the full server configuration.
 type Config struct {
+	// Input is the desktop app's saved write path (vjoy or simconnect); ""
+	// until its setup wizard runs. The CLI takes --input instead.
+	Input             string     `json:"input,omitempty"`
 	ListenPort        int        `json:"listen_port"`
 	FailsafeTimeoutMS int        `json:"failsafe_timeout_ms"`
 	Pitch             AxisConfig `json:"pitch"`

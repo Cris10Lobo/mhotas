@@ -1,9 +1,14 @@
-.PHONY: server fake-phone probe
+.PHONY: server desktop fake-phone probe
 
 # Built as Windows .exe files and run through WSL2 interop so they get real
 # DLL access (SimConnect, vJoy). Use INPUT=vjoy|simconnect to skip the TUI picker.
 server:
-	cd server/cmd/mhotas-server && GOOS=windows GOARCH=amd64 go build -o mhotas-server.exe . && ./mhotas-server.exe --backend=simconnect --config=../../config.json $(if $(INPUT),--input=$(INPUT))
+	cd server/cli && GOOS=windows GOARCH=amd64 go build -o mhotas-server.exe . && ./mhotas-server.exe --backend=simconnect --config=../config.json $(if $(INPUT),--input=$(INPUT))
+
+# The installable tray app, run straight from the build folder (it seeds
+# %APPDATA%\mhotas\config.json from server/config.json on first run).
+desktop:
+	cd server && GOOS=windows GOARCH=amd64 go build -ldflags=-H=windowsgui -o desktop/mhotas.exe ./desktop && cp config.json desktop/ && ./desktop/mhotas.exe
 
 # A Linux process would sit in a different network namespace than the
 # Windows server, and WSL2 UDP loopback forwarding is unreliable.

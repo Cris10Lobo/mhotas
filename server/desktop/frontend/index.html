@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mHOTAS</title>
+<script type="module" src="/wails/runtime.js"></script>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #ffffff; --text: #18202c; --muted: #5d6878; --line: #dde2ea;
+    --accent: #2563eb; --accent-text: #ffffff; --ok: #15803d; --wait: #b45309; --bad: #b91c1c;
+    --log-bg: #f0f2f6; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10161f; --card: #18212d; --text: #e6ebf2; --muted: #93a0b2; --line: #2a3546;
+      --accent: #5b8def; --accent-text: #0b1220; --ok: #4ade80; --wait: #fbbf24; --bad: #f87171;
+      --log-bg: #121a24; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+         background: var(--bg); color: var(--text); user-select: none; }
+  header { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  header img { width: 28px; height: 28px; border-radius: 6px; }
+  header h1 { font-size: 16px; letter-spacing: .5px; margin: 0; flex: 1; }
+  main { padding: 20px; display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: minmax(260px, 1fr) 1.4fr; gap: 16px; }
+  .muted { color: var(--muted); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row .label { width: 90px; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--wait); flex: none; }
+  .dot.ok { background: var(--ok); }
+  .dot.bad { background: var(--bad); }
+  .qr { display: block; width: 220px; height: 220px; margin: 0 auto 10px; border-radius: 8px;
+        background: #fff; padding: 8px; image-rendering: pixelated; }
+  .addr { text-align: center; font: 600 18px "Cascadia Mono", Consolas, monospace; user-select: text; }
+  .center { text-align: center; }
+  button { font: inherit; border-radius: 6px; padding: 7px 14px; cursor: pointer;
+           border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  a { color: var(--accent); cursor: pointer; }
+  .error { border: 1px solid var(--bad); color: var(--bad); border-radius: 8px; padding: 10px 12px; margin-top: 12px; user-select: text; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .option { border: 2px solid var(--line); border-radius: 10px; padding: 14px; cursor: pointer; }
+  .option.selected { border-color: var(--accent); }
+  .option b { display: block; margin-bottom: 4px; }
+  .segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .segmented button { border: 0; border-radius: 0; }
+  .segmented button.on { background: var(--accent); color: var(--accent-text); }
+  label.toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  pre { margin: 0; height: 170px; overflow: auto; background: var(--log-bg); border-radius: 8px; padding: 10px;
+        font: 12px/1.5 "Cascadia Mono", Consolas, monospace; user-select: text; white-space: pre-wrap; }
+  .steps { color: var(--muted); margin-bottom: 6px; }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <picture>
+    <source srcset="logo_dark.png" media="(prefers-color-scheme: dark)">
+    <img src="logo_light.png" alt="">
+  </picture>
+  <h1>mHOTAS</h1>
+  <span id="summary" class="muted"></span>
+</header>
+
+<main id="setup" hidden>
+  <div class="card" id="step-input">
+    <div class="steps">Step 1 of 3</div>
+    <h2>How should mHOTAS fly the plane?</h2>
+    <div class="options">
+      <div class="option" data-input="vjoy">
+        <b>vJoy (recommended)</b>
+        <span class="muted">A virtual joystick you bind in MSFS like any controller. Needs the free
+        <a data-url="https://github.com/BrunnerInnovation/vJoy/releases">vJoy driver</a> with device 1
+        set to axes X, Y, Z, Rx, Rz and 15 buttons.</span>
+      </div>
+      <div class="option" data-input="simconnect">
+        <b>SimConnect</b>
+        <span class="muted">Sends every control straight to the sim. Nothing else to install or bind.</span>
+      </div>
+    </div>
+    <div id="setup-error" class="error" hidden></div>
+    <div class="actions"><button class="primary" id="input-next" disabled>Continue</button></div>
+  </div>
+
+  <div class="card" id="step-bind" hidden>
+    <div class="steps">Step 2 of 3</div>
+    <h2>Bind vJoy in MSFS</h2>
+    <p class="muted">In MSFS, open Controls, pick <b>vJoy Device</b> and bind each input below. MSFS saves
+    them in a profile, so you only do this once.</p>
+    <table><thead><tr><th>vJoy</th><th>Control</th><th>MSFS binding</th></tr></thead><tbody class="bindings"></tbody></table>
+    <div class="actions"><button id="bind-back">Back</button><button class="primary" id="bind-next">Continue</button></div>
+  </div>
+
+  <div class="card" id="step-pair" hidden>
+    <div class="steps" id="pair-step">Step 3 of 3</div>
+    <h2>Connect your phone</h2>
+    <p class="muted">Put the phone on the same Wi-Fi as this PC, open mHOTAS and tap <b>Scan QR code</b>.</p>
+    <div class="connect"></div>
+    <div class="actions"><button id="pair-back">Back</button><button class="primary" id="pair-done">Finish</button></div>
+  </div>
+</main>
+
+<main id="home" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2>Connect your phone</h2>
+      <div class="connect"></div>
+    </div>
+    <div class="card">
+      <h2>Status</h2>
+      <div class="row"><span class="dot" id="sim-dot"></span><span class="label">Sim</span><span id="sim"></span></div>
+      <div class="row"><span class="dot" id="phone-dot"></span><span class="label">Phone</span><span id="phone"></span></div>
+      <div class="row"><span class="label" style="margin-left:20px">Input</span>
+        <span class="segmented"><button data-set-input="vjoy">vJoy</button><button data-set-input="simconnect">SimConnect</button></span>
+      </div>
+      <div id="error" class="error" hidden><div id="error-text"></div>
+        <div class="actions" style="margin-top:8px"><button id="retry">Try again</button></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Settings</h2>
+    <label class="toggle"><input type="checkbox" id="auto-windows"> Start with Windows (in the tray)</label>
+    <label class="toggle" style="margin-top:8px"><input type="checkbox" id="auto-msfs"> Start with MSFS 2024 <span id="msfs-missing" class="muted" hidden>(no MSFS 2024 install found)</span></label>
+    <div id="auto-error" class="error" hidden></div>
+    <details id="bind-details" style="margin-top:12px">
+      <summary>vJoy bindings</summary>
+      <table style="margin-top:8px"><thead><tr><th>vJoy</th><th>Control</th><th>MSFS binding</th></tr></thead><tbody class="bindings"></tbody></table>
+    </details>
+    <div class="actions" style="justify-content:flex-start"><button id="open-folder">Open config and log folder</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Recent activity</h2>
+    <pre id="log"></pre>
+  </div>
+</main>
+
+<script type="module">
+const call = (name, ...args) => wails.Call.ByName("main.Service." + name, ...args);
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+
+const msfsBinding = {
+  pitch: "Elevator axis", roll: "Ailerons axis", throttle: "Throttle axis", rudder: "Rudder axis",
+  speedbrake: "Spoilers axis", gear: "Toggle landing gear", parking_brake: "Toggle parking brake",
+  pause: "Toggle pause", flap_incr: "Increase flaps", flap_decr: "Decrease flaps", toe_brake: "Brakes (hold)",
+  spoiler_arm: "Toggle arm spoilers", autopilot_disconnect: "Autopilot off", trim_up: "Elevator trim up",
+  trim_down: "Elevator trim down", throttle_incr: "Increase throttle", throttle_decr: "Decrease throttle",
+  throttle_reverse_arm: "Reverse thrust (hold)",
+};
+
+let picked = null;
+let inWizard = false;
+
+function show(id) { for (const s of ["#step-input", "#step-bind", "#step-pair"]) $(s).hidden = s !== id; }
+
+function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+async function renderConnect() {
+  const c = await call("ConnectInfo");
+  const html = c.Error
+    ? `<div class="error">${esc(c.Error)}</div>`
+    : `<img class="qr" src="${c.QR}" alt="QR code for ${esc(c.Addr)}">
+       <div class="addr">${esc(c.Addr)}</div>
+       ${c.AltAddrs?.length ? `<p class="center muted">Stuck on Connecting? Try ${c.AltAddrs.map(esc).join(", ")}</p>` : ""}`;
+  for (const el of $$(".connect")) el.innerHTML = html;
+}
+
+async function renderBindings() {
+  const rows = (await call("VJoyBindings")).map((b) =>
+    `<tr><td>${esc(b.Input)}</td><td>${esc(b.Control.replaceAll("_", " "))}</td><td>${esc(msfsBinding[b.Control] ?? "")}</td></tr>`).join("");
+  for (const el of $$(".bindings")) el.innerHTML = rows;
+}
+
+async function renderAutostart() {
+  const a = await call("Autostart");
+  $("#auto-windows").checked = a.Windows;
+  $("#auto-msfs").checked = a.MSFS;
+  $("#auto-msfs").disabled = !a.MSFSFound;
+  $("#msfs-missing").hidden = a.MSFSFound;
+}
+
+async function saveAutostart() {
+  try {
+    await call("SetAutostart", { Windows: $("#auto-windows").checked, MSFS: $("#auto-msfs").checked });
+    $("#auto-error").hidden = true;
+  } catch (e) {
+    $("#auto-error").textContent = e.message ?? String(e);
+    $("#auto-error").hidden = false;
+  }
+  renderAutostart();
+}
+
+function phoneText(s) {
+  if (s.PhoneConnected) return s.PhoneName || "Connected";
+  if (s.PhoneSeenAgo < 0) return "Waiting for phone…";
+  return `Disconnected (last seen ${s.PhoneSeenAgo}s ago)`;
+}
+
+async function refresh() {
+  const s = await call("Status");
+  if (!s.SetupDone && !inWizard) { inWizard = true; show("#step-input"); }
+  $("#setup").hidden = !inWizard;
+  $("#home").hidden = inWizard;
+  $("#summary").textContent = !s.SetupDone ? "Setup" : s.Error ? "Error" : s.SimReady && s.PhoneConnected ? "Ready to fly" : "";
+
+  $("#sim").textContent = s.SimReady ? "Connected" : "Waiting for MSFS 2024…";
+  $("#sim-dot").className = "dot" + (s.Error ? " bad" : s.SimReady ? " ok" : "");
+  $("#phone").textContent = phoneText(s);
+  $("#phone-dot").className = "dot" + (s.PhoneConnected ? " ok" : "");
+  for (const b of $$("[data-set-input]")) b.classList.toggle("on", b.dataset.setInput === s.Input);
+  $("#bind-details").hidden = s.Input !== "vjoy";
+  $("#error").hidden = !s.Error;
+  $("#error-text").textContent = s.Error;
+
+  if (!$("#home").hidden) {
+    const log = $("#log");
+    const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+    log.textContent = (await call("Logs")).slice(-200).join("\n");
+    if (atBottom) log.scrollTop = log.scrollHeight;
+  }
+}
+
+for (const o of $$(".option")) o.addEventListener("click", (e) => {
+  if (e.target.dataset.url) return;
+  picked = o.dataset.input;
+  for (const x of $$(".option")) x.classList.toggle("selected", x === o);
+  $("#input-next").disabled = false;
+});
+
+$("#input-next").addEventListener("click", async () => {
+  $("#input-next").disabled = true;
+  await call("SetInput", picked);
+  const s = await call("Status");
+  $("#setup-error").hidden = !s.Error;
+  $("#setup-error").textContent = s.Error;
+  $("#input-next").disabled = false;
+  if (s.Error) return;
+  $("#pair-step").textContent = picked === "vjoy" ? "Step 3 of 3" : "Step 2 of 2";
+  show(picked === "vjoy" ? "#step-bind" : "#step-pair");
+});
+$("#bind-back").addEventListener("click", () => show("#step-input"));
+$("#bind-next").addEventListener("click", () => show("#step-pair"));
+$("#pair-back").addEventListener("click", () => show(picked === "vjoy" ? "#step-bind" : "#step-input"));
+$("#pair-done").addEventListener("click", () => { inWizard = false; refresh(); });
+
+for (const b of $$("[data-set-input]")) b.addEventListener("click", () => call("SetInput", b.dataset.setInput).then(refresh));
+$("#retry").addEventListener("click", () => call("Restart").then(refresh));
+$("#auto-windows").addEventListener("change", saveAutostart);
+$("#auto-msfs").addEventListener("change", saveAutostart);
+$("#open-folder").addEventListener("click", () => call("OpenDataFolder"));
+document.addEventListener("click", (e) => { if (e.target.dataset.url) call("OpenURL", e.target.dataset.url); });
+
+await Promise.all([renderConnect(), renderBindings(), renderAutostart()]);
+await refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>

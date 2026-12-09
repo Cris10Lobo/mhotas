@@ -1,6 +1,7 @@
 # Go
 /server/mhotas-server
 /server/spike-simconnect
+/server/desktop/config.json
 /tools/udp-fake-phone/udp-fake-phone
 /tools/udp-fake-phone/udpfakephone
 *.exe

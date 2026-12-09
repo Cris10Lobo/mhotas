@@ -17,7 +17,11 @@ the sim.
 
 Repo is three independent build units tied together by a hand-maintained wire protocol:
 
-- `server/`: Go module `mhotas`, the PC-side server (talks SimConnect, listens for phone UDP packets)
+- `server/`: Go module `mhotas`, the PC-side server (talks SimConnect, listens for phone UDP packets).
+  It has two front-ends over the same shared packages: `server/cli/` (flags, plain/TUI output, builds
+  `mhotas-server.exe`) and `server/desktop/` (the installable Windows tray app). Each holds
+  only its own UI; anything both need lives in `server/internal/`, with `internal/engine` starting the
+  backend, transport and telemetry. Neither front-end imports the other.
 - `app/`: Flutter mobile client (iOS + Android)
 - `tools/udp-fake-phone/`: separate Go module, synthetic packet sender for testing the server without a
   phone or MSFS running
@@ -36,12 +40,12 @@ go vet ./...
 go test ./...
 go test ./internal/transport -run TestButtonDeduplicatesByEventID   # single test
 
-go run ./cmd/mhotas-server --backend=log      # dev/test backend, no MSFS needed
-go run ./cmd/mhotas-server --backend=simconnect --config path/to/config.json
+go run ./cli --backend=log      # dev/test backend, no MSFS needed
+go run ./cli --backend=simconnect --config path/to/config.json
 ```
 
 Several packages (`internal/control/simconnect`, `internal/control/vjoy`, `internal/vjoylink`,
-`internal/telemetry`'s real source, `internal/simlink`) carry `//go:build windows`, so they have **zero buildable files on
+`internal/telemetry`'s real source, `internal/simlink`, and all of `desktop/`) carry `//go:build windows`, so they have **zero buildable files on
 non-Windows**, and are only exercised by cross-compiling:
 
 ```sh
@@ -53,6 +57,19 @@ A plain `go build ./...` / `go vet ./...` / `go test ./...` on Linux/macOS silen
 rather than failing. Always also run the `GOOS=windows` variants when touching anything under those
 paths. Real behavior against a live sim can only be verified on an actual Windows PC with MSFS2024
 running; that can't be done from this environment.
+
+### Desktop app (`server/desktop/`, Windows only)
+
+A Wails v3 app (Wails needs Go 1.26, hence the module's `go` line). The window is plain HTML/CSS/JS in
+`frontend/index.html`, no npm or bundler: it loads `/wails/runtime.js` and calls the exported methods of
+`Service` (`service.go`) as `wails.Call.ByName("main.Service.<Method>")`, polling `Status` once a second.
+Windows builds need no cgo, so it cross-compiles from WSL like the rest: `make desktop` builds and runs
+it. `rsrc_windows_amd64.syso` (icon + manifest, from `build/`) is committed; regenerate it after
+changing the icon (command in `main.go`'s doc comment). The installed app keeps its config and log in
+`%APPDATA%\mhotas` (seeded from the `config.json` installed next to the exe), saves the chosen input in
+the config's `input` field, and closing the window only hides it to the tray. `--autostart=off|windows|msfs`
+is the installer's hook for the start options (registry `Run` key, and MSFS's `exe.xml` through
+`internal/msfs`). `build/installer.nsi` is the NSIS installer; CI compiles it on every PR.
 
 To check the sim's side of a change against a live MSFS: the server logs a `sim` line whenever the
 sim's control state (flaps, gear, spoilers, throttle, trim, ...) changes, and `make probe VARS='...'`
@@ -245,8 +262,9 @@ for the mechanism. Do not hand-roll positioning for a new control on this screen
 
 Open-source (MIT), not published to app stores; the app is meant to be sideloaded. Bundle ID is
 `com.mhotas.app` on both platforms. Pushing a `v*` tag runs `.github/workflows/release.yml`, which
-attaches the Android APK and a Windows server zip (exe, `SimConnect.dll`, default `config.json`,
-`start-mhotas.bat`) to a GitHub release. `SimConnect.dll` is deliberately not in git: the MSFS SDK EULA
+attaches the Android APK, the Windows installer (`mHOTAS-Setup-<tag>.exe`, NSIS via `makensis` on the
+Ubuntu runner, unsigned so SmartScreen warns) and a command-line server zip (exe, `SimConnect.dll`,
+default `config.json`, `start-mhotas.bat`) to a GitHub release. `SimConnect.dll` is deliberately not in git: the MSFS SDK EULA
 doesn't clearly allow redistributing it, so it ships only as a release asset (as Little Navmap does),
 easy to pull if Microsoft objects. The workflow probes Microsoft's public, login-free installer URL
 (`sdk.flightsimulator.com/msfs2024/files/installers/<v>/...`) upward from `SDK_FLOOR` for the newest

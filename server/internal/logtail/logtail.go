@@ -1,5 +1,5 @@
-// Package tui is the server's read-only terminal dashboard.
-package tui
+// Package logtail keeps recent log lines in memory for the CLI and desktop UIs.
+package logtail
 
 import (
 	"context"
@@ -16,7 +16,7 @@ type LogTail struct {
 	max   int
 }
 
-func NewLogTail(max int) *LogTail {
+func New(max int) *LogTail {
 	return &LogTail{max: max}
 }
 
