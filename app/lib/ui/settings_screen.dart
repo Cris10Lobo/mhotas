@@ -25,6 +25,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final manualJoystick = ref.watch(manualJoystickProvider);
     final nudgeThrottle = ref.watch(nudgeThrottleProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final calibration = ref.watch(calibrationProvider).valueOrNull;
     final connected = ref.watch(connectionStatusProvider).valueOrNull ==
         ConnectionStatus.connected;
@@ -72,6 +73,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           "SimConnect input needs none. If + and − don't move "
                           "the sim's throttle, the flying screen says so."),
                     ),
+                ]),
+                const _SectionHeader('Appearance'),
+                _Group(children: [
+                  ListTile(
+                    leading: const Icon(Icons.dark_mode_outlined),
+                    title: const Text('Theme'),
+                    trailing: SegmentedButton<ThemeMode>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                            value: ThemeMode.system, label: Text('System')),
+                        ButtonSegment(
+                            value: ThemeMode.light, label: Text('Light')),
+                        ButtonSegment(
+                            value: ThemeMode.dark, label: Text('Dark')),
+                      ],
+                      selected: {themeMode},
+                      onSelectionChanged: (s) =>
+                          ref.read(themeModeProvider.notifier).setMode(s.first),
+                    ),
+                  ),
                 ]),
                 const _SectionHeader(
                   'Calibration',

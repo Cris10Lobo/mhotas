@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -49,4 +50,29 @@ class NudgeThrottleNotifier extends StateNotifier<bool> {
 final nudgeThrottleProvider =
     StateNotifierProvider<NudgeThrottleNotifier, bool>(
   (ref) => NudgeThrottleNotifier(),
+);
+
+const _prefsThemeModeKey = 'mhotas.themeMode';
+
+/// Light, dark, or follow the phone's system setting.
+class ThemeModeNotifier extends StateNotifier<ThemeMode> {
+  ThemeModeNotifier() : super(ThemeMode.system) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final name = prefs.getString(_prefsThemeModeKey);
+    state = ThemeMode.values.asNameMap()[name] ?? ThemeMode.system;
+  }
+
+  Future<void> setMode(ThemeMode mode) async {
+    state = mode;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsThemeModeKey, mode.name);
+  }
+}
+
+final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>(
+  (ref) => ThemeModeNotifier(),
 );
