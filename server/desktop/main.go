@@ -57,7 +57,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	logFile, err := os.Create(filepath.Join(dir, "mhotas.log"))
+	logFile, err := openLog(filepath.Join(dir, "mhotas.log"))
 	if err != nil {
 		return err
 	}
@@ -122,6 +122,16 @@ func run() error {
 	svc.start()
 	defer svc.stop()
 	return app.Run()
+}
+
+// openLog appends rather than truncates: a second launch opens the log before
+// Wails sends it to the running instance and exits, and must not wipe that
+// instance's log. Past 5 MB it starts over, keeping one previous file.
+func openLog(path string) (*os.File, error) {
+	if st, err := os.Stat(path); err == nil && st.Size() > 5<<20 {
+		os.Rename(path, path+".old") // fails while the running instance has it open; fine
+	}
+	return os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 }
 
 // seedConfig copies the config.json installed next to the exe into the

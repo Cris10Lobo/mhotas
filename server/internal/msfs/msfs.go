@@ -100,7 +100,15 @@ func write(path, before, after string) error {
 			}
 		}
 	}
-	if err := os.WriteFile(path, []byte(after), 0o644); err != nil {
+	// Replace via rename so a failed write (disk full) can't leave the
+	// shared file truncated.
+	tmp := path + ".mhotas.tmp"
+	if err := os.WriteFile(tmp, []byte(after), 0o644); err != nil {
+		os.Remove(tmp)
+		return fmt.Errorf("msfs: %w", err)
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		os.Remove(tmp)
 		return fmt.Errorf("msfs: %w", err)
 	}
 	return nil

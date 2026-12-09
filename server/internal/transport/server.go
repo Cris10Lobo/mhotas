@@ -159,13 +159,20 @@ func (s *Server) Addr() *net.UDPAddr {
 	return s.conn.LocalAddr().(*net.UDPAddr)
 }
 
+// Run returns only once its failsafe and heartbeat loops have stopped, so a
+// caller can close the backend right after without a late failsafe write.
 func (s *Server) Run(ctx context.Context) error {
-	go s.failsafeLoop(ctx)
-	go s.heartbeatLoop(ctx)
+	ctx, cancel := context.WithCancel(ctx)
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	defer cancel()
+	wg.Go(func() { s.failsafeLoop(ctx) })
+	wg.Go(func() { s.heartbeatLoop(ctx) })
 
 	buf := make([]byte, 1500)
 	for {
 		if ctx.Err() != nil {
+			wg.Wait() // the heartbeat loop writes to conn
 			return s.conn.Close()
 		}
 		if err := s.conn.SetReadDeadline(time.Now().Add(500 * time.Millisecond)); err != nil {
@@ -178,7 +185,7 @@ func (s *Server) Run(ctx context.Context) error {
 				continue
 			}
 			if ctx.Err() != nil {
-				return nil
+				continue // the loop's top closes conn
 			}
 			s.log.Warn("read error", "err", err)
 			continue

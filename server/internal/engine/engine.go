@@ -16,27 +16,49 @@ import (
 type Engine struct {
 	Server  *transport.Server
 	Backend control.Output
+
+	cancel        context.CancelFunc
+	telemetryDone <-chan struct{} // nil without a telemetry worker
 }
 
-// startTelemetryFunc is nil for backends without a SimConnect read path.
-type startTelemetryFunc func(sink telemetry.Sink)
+// startTelemetryFunc is nil for backends without a SimConnect read path. It
+// returns a channel closed when the worker exits, nil if it never started.
+type startTelemetryFunc func(sink telemetry.Sink) <-chan struct{}
 
 // Start opens the backend and the UDP listener; ctx bounds the backend and
 // telemetry, and the caller runs e.Server.Run and calls Close.
 func Start(ctx context.Context, backendName, input string, cfg config.Config, configPath string, log *slog.Logger) (*Engine, error) {
+	// A typo must not quietly pick SimConnect: newBackend treats anything
+	// but "vjoy" as SimConnect.
+	if backendName == "simconnect" && input != "vjoy" && input != "simconnect" {
+		return nil, fmt.Errorf("unknown input %q (want vjoy or simconnect)", input)
+	}
+	ctx, cancel := context.WithCancel(ctx)
 	backend, startTelemetry, err := newBackend(ctx, backendName, input, log, cfg)
 	if err != nil {
+		cancel()
 		return nil, err
 	}
 	srv, err := transport.New(cfg, backend, log, configPath)
 	if err != nil {
+		cancel()
 		backend.Close()
 		return nil, fmt.Errorf("starting transport: %w", err)
 	}
+	e := &Engine{Server: srv, Backend: backend, cancel: cancel}
 	if startTelemetry != nil {
-		startTelemetry(srv)
+		e.telemetryDone = startTelemetry(srv)
 	}
-	return &Engine{Server: srv, Backend: backend}, nil
+	return e, nil
 }
 
-func (e *Engine) Close() error { return e.Backend.Close() }
+// Close stops telemetry and waits for it before closing the backend: the
+// telemetry worker can write the vJoy throttle, and a restart re-acquires
+// the same device.
+func (e *Engine) Close() error {
+	e.cancel()
+	if e.telemetryDone != nil {
+		<-e.telemetryDone
+	}
+	return e.Backend.Close()
+}

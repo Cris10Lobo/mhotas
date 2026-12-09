@@ -221,8 +221,8 @@ async function refresh() {
   $("#phone-dot").className = "dot" + (s.PhoneConnected ? " ok" : "");
   for (const b of $$("[data-set-input]")) b.classList.toggle("on", b.dataset.setInput === s.Input);
   $("#bind-details").hidden = s.Input !== "vjoy";
-  $("#error").hidden = !s.Error;
-  $("#error-text").textContent = s.Error;
+  $("#error").hidden = !(s.Error || saveError);
+  $("#error-text").textContent = saveError || s.Error;
 
   if (!$("#home").hidden) {
     const log = $("#log");
@@ -241,12 +241,18 @@ for (const o of $$(".option")) o.addEventListener("click", (e) => {
 
 $("#input-next").addEventListener("click", async () => {
   $("#input-next").disabled = true;
-  await call("SetInput", picked);
-  const s = await call("Status");
-  $("#setup-error").hidden = !s.Error;
-  $("#setup-error").textContent = s.Error;
-  $("#input-next").disabled = false;
-  if (s.Error) return;
+  let error;
+  try {
+    await call("SetInput", picked);
+    error = (await call("Status")).Error;
+  } catch (e) {
+    error = e.message ?? String(e);
+  } finally {
+    $("#input-next").disabled = false;
+  }
+  $("#setup-error").hidden = !error;
+  $("#setup-error").textContent = error ?? "";
+  if (error) return;
   $("#pair-step").textContent = picked === "vjoy" ? "Step 3 of 3" : "Step 2 of 2";
   show(picked === "vjoy" ? "#step-bind" : "#step-pair");
 });
@@ -255,7 +261,16 @@ $("#bind-next").addEventListener("click", () => show("#step-pair"));
 $("#pair-back").addEventListener("click", () => show(picked === "vjoy" ? "#step-bind" : "#step-input"));
 $("#pair-done").addEventListener("click", () => { inWizard = false; refresh(); });
 
-for (const b of $$("[data-set-input]")) b.addEventListener("click", () => call("SetInput", b.dataset.setInput).then(refresh));
+let saveError = "";
+for (const b of $$("[data-set-input]")) b.addEventListener("click", async () => {
+  try {
+    await call("SetInput", b.dataset.setInput);
+    saveError = "";
+  } catch (e) {
+    saveError = e.message ?? String(e);
+  }
+  refresh();
+});
 $("#retry").addEventListener("click", () => call("Restart").then(refresh));
 $("#auto-windows").addEventListener("change", saveAutostart);
 $("#auto-msfs").addEventListener("change", saveAutostart);

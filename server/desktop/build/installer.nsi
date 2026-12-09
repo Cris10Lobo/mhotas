@@ -32,8 +32,9 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !define MUI_FINISHPAGE_RUN_TEXT "Open mHOTAS"
 !define MUI_FINISHPAGE_RUN_FUNCTION OpenApp
 
+; No directory page: the uninstaller runs mhotas.exe elevated, so it must
+; live where only admins can write (Program Files).
 !insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -65,7 +66,10 @@ Section "mHOTAS" SecMain
     File "/oname=SimConnect.dll" "${DLL}"
   !endif
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  ; All users' Start menu: the elevated account may not be the signed-in one.
+  SetShellVarContext all
   CreateShortcut "$SMPROGRAMS\mHOTAS.lnk" "$INSTDIR\mhotas.exe"
+  SetShellVarContext current
 
   ; Without this the phone can't reach the PC until the user answers
   ; Windows' first-run firewall prompt. The server takes unauthenticated
@@ -113,7 +117,9 @@ Section "Uninstall"
   Delete "$INSTDIR\SimConnect.dll"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
+  SetShellVarContext all
   Delete "$SMPROGRAMS\mHOTAS.lnk"
+  SetShellVarContext current
   RMDir /r "$APPDATA\mhotas.exe" ; WebView2's cache, named after the exe
   DeleteRegKey HKLM "${UNINST_KEY}"
   DeleteRegKey HKLM "Software\mHOTAS"
