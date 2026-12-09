@@ -19,3 +19,6 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
       - working-directory: app
         run: flutter analyze
+      - name: Build APK
+        working-directory: app
+        run: flutter build apk --release
