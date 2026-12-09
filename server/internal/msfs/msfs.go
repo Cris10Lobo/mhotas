@@ -155,8 +155,19 @@ func removeEntry(doc string) string {
 	return b.String()
 }
 
+// escape also writes non-ASCII as character references: exe.xml usually
+// declares Windows-1252, so raw UTF-8 (an install path with "é") would be
+// misread by the sim.
 func escape(s string) string {
 	var b bytes.Buffer
 	xml.EscapeText(&b, []byte(s))
-	return b.String()
+	var out strings.Builder
+	for _, r := range b.String() {
+		if r > 0x7e {
+			fmt.Fprintf(&out, "&#%d;", r)
+		} else {
+			out.WriteRune(r)
+		}
+	}
+	return out.String()
 }

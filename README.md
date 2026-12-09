@@ -123,7 +123,8 @@ Skip this if you'll use the SimConnect input mode (see [SimConnect input mode](#
 1. Run `mhotas-setup-<version>.exe`. The installer isn't code-signed yet, so Windows SmartScreen may
    warn about an unknown publisher: click More info, then Run anyway.
 2. Choose whether mHOTAS starts with Windows, with MSFS 2024, or both (both are selected by default).
-   It runs in the system tray. You can change this later in Settings.
+   It runs in the system tray. These take effect the first time you open mHOTAS, and you can change
+   them later in Settings.
 3. Open mHOTAS. Setup asks for the input mode (vJoy or SimConnect), shows the vJoy bindings, and then
    shows the QR code for the phone.
 
@@ -210,8 +211,9 @@ Don't run it and the installed app at the same time: both listen on port 9750.
 
 - The app says it's connecting and never connects: make sure the phone and PC are on the same network
   and that Windows Firewall allows mHOTAS (the installer adds the rule; the command-line server asks
-  the first time). Guest Wi-Fi networks often block devices from
-  talking to each other.
+  the first time). The installer's rule only allows the local network on Private networks, so if
+  Windows has your Wi-Fi set to Public, change it to Private (Settings, Network & internet, Wi-Fi,
+  your network). Guest Wi-Fi networks often block devices from talking to each other.
 - mHOTAS says a vJoy axis or button is missing: open Configure vJoy and check device 1 has
   X, Y, Z, Rx, Rz and 15 buttons.
 - Controls do nothing in the sim: check the bindings in MSFS are on the vJoy Device, not your keyboard

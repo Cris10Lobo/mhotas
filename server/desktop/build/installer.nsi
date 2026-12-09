@@ -41,6 +41,14 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+Function .onInit
+  SetRegView 64
+FunctionEnd
+
+Function un.onInit
+  SetRegView 64
+FunctionEnd
+
 ; The installer is elevated; going through Explorer starts the app as the
 ; signed-in user instead of as admin.
 Function OpenApp
@@ -49,7 +57,6 @@ FunctionEnd
 
 Section "mHOTAS" SecMain
   SectionIn RO
-  SetRegView 64
   nsExec::Exec 'taskkill /F /IM mhotas.exe' ; a running copy holds the exe open
   SetOutPath $INSTDIR
   File "/oname=mhotas.exe" "${EXE}"
@@ -61,12 +68,16 @@ Section "mHOTAS" SecMain
   CreateShortcut "$SMPROGRAMS\mHOTAS.lnk" "$INSTDIR\mhotas.exe"
 
   ; Without this the phone can't reach the PC until the user answers
-  ; Windows' first-run firewall prompt for the right network type.
+  ; Windows' first-run firewall prompt. The server takes unauthenticated
+  ; commands, so only from the local subnet on non-public networks.
   nsExec::Exec 'netsh advfirewall firewall delete rule name="mHOTAS"'
-  nsExec::Exec 'netsh advfirewall firewall add rule name="mHOTAS" dir=in action=allow protocol=UDP program="$INSTDIR\mhotas.exe" enable=yes'
+  nsExec::Exec 'netsh advfirewall firewall add rule name="mHOTAS" dir=in action=allow protocol=UDP profile=private,domain remoteip=localsubnet program="$INSTDIR\mhotas.exe" enable=yes'
 
-  ; Reinstalling with a box unticked must undo an earlier install's choice.
-  ExecWait '"$INSTDIR\mhotas.exe" --autostart=off'
+  ; Startup entries are per user, and an elevated installer may be running
+  ; as a different admin account, so only record the choice here: the app
+  ; applies it for each user at their next launch (the Finish page's
+  ; "Open mHOTAS" launches it as the signed-in user).
+  WriteRegStr HKLM "Software\mHOTAS" "Startup" ""
 
   WriteRegStr HKLM "${UNINST_KEY}" "DisplayName" "mHOTAS"
   WriteRegStr HKLM "${UNINST_KEY}" "DisplayVersion" "${VERSION}"
@@ -79,16 +90,21 @@ Section "mHOTAS" SecMain
 SectionEnd
 
 Section "Start with Windows" SecWindows
-  ExecWait '"$INSTDIR\mhotas.exe" --autostart=windows'
+  ReadRegStr $0 HKLM "Software\mHOTAS" "Startup"
+  WriteRegStr HKLM "Software\mHOTAS" "Startup" "$0windows,"
 SectionEnd
 
 Section "Start with MSFS 2024" SecMSFS
-  ExecWait '"$INSTDIR\mhotas.exe" --autostart=msfs'
+  ReadRegStr $0 HKLM "Software\mHOTAS" "Startup"
+  WriteRegStr HKLM "Software\mHOTAS" "Startup" "$0msfs,"
 SectionEnd
 
 Section "Uninstall"
-  SetRegView 64
   nsExec::Exec 'taskkill /F /IM mhotas.exe'
+  ; ponytail: clears the startup entries of the account running the
+  ; uninstaller; with over-the-shoulder elevation the signed-in user's stale
+  ; entries stay (Windows skips a Run entry whose exe is gone). Fix needs a
+  ; run-as-user step, e.g. the UAC plugin.
   ExecWait '"$INSTDIR\mhotas.exe" --autostart=off'
   nsExec::Exec 'netsh advfirewall firewall delete rule name="mHOTAS"'
 
@@ -100,6 +116,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\mHOTAS.lnk"
   RMDir /r "$APPDATA\mhotas.exe" ; WebView2's cache, named after the exe
   DeleteRegKey HKLM "${UNINST_KEY}"
+  DeleteRegKey HKLM "Software\mHOTAS"
 
   MessageBox MB_YESNO|MB_DEFBUTTON2 "Remove mHOTAS settings and calibration data?" /SD IDNO IDNO keep
     RMDir /r "$APPDATA\mhotas"

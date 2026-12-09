@@ -52,6 +52,13 @@ func TestAddEscapesPath(t *testing.T) {
 	}
 }
 
+func TestAddWritesNonASCIIAsCharacterReferences(t *testing.T) {
+	got, _ := addEntry(newDoc, `C:\Users\Zoé\mhotas.exe`, "")
+	if !strings.Contains(got, `<Path>C:\Users\Zo&#233;\mhotas.exe</Path>`) {
+		t.Errorf("non-ASCII written raw:\n%s", got)
+	}
+}
+
 func TestAddRejectsUnclosedDocument(t *testing.T) {
 	if _, err := addEntry("<SimBase.Document>", "x.exe", ""); err == nil {
 		t.Error("want an error")

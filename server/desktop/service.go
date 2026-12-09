@@ -32,6 +32,11 @@ type Service struct {
 	log        *slog.Logger
 	tail       *logtail.LogTail
 
+	// restartMu makes each stop, config save and start one step, so two
+	// clicks can't interleave and the old server's CONFIG_SET saves are
+	// finished before the config is rewritten.
+	restartMu sync.Mutex
+
 	mu     sync.Mutex
 	eng    *engine.Engine
 	input  string
@@ -109,21 +114,22 @@ func (s *Service) SetInput(input string) error {
 	if input != "vjoy" && input != "simconnect" {
 		return fmt.Errorf("unknown input %q", input)
 	}
+	s.restartMu.Lock()
+	defer s.restartMu.Unlock()
+	s.stop()
+	defer s.start()
 	cfg, err := config.Load(s.configPath)
 	if err != nil {
 		return err
 	}
 	cfg.Input = input
-	if err := config.Save(s.configPath, cfg); err != nil {
-		return err
-	}
-	s.stop()
-	s.start()
-	return nil
+	return config.Save(s.configPath, cfg)
 }
 
 // Restart retries after a failed start, e.g. once vJoy is installed.
 func (s *Service) Restart() {
+	s.restartMu.Lock()
+	defer s.restartMu.Unlock()
 	s.stop()
 	s.start()
 }

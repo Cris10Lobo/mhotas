@@ -162,8 +162,14 @@ function show(id) { for (const s of ["#step-input", "#step-bind", "#step-pair"])
 
 function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
 
+let shownConnect = "";
+
+// Re-run on a timer: the PC's address changes when it switches networks.
 async function renderConnect() {
   const c = await call("ConnectInfo");
+  const key = c.Error || [c.Addr, ...(c.AltAddrs ?? [])].join();
+  if (key === shownConnect) return;
+  shownConnect = key;
   const html = c.Error
     ? `<div class="error">${esc(c.Error)}</div>`
     : `<img class="qr" src="${c.QR}" alt="QR code for ${esc(c.Addr)}">
@@ -259,6 +265,7 @@ document.addEventListener("click", (e) => { if (e.target.dataset.url) call("Open
 await Promise.all([renderConnect(), renderBindings(), renderAutostart()]);
 await refresh();
 setInterval(refresh, 1000);
+setInterval(renderConnect, 5000);
 </script>
 </body>
 </html>

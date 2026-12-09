@@ -67,9 +67,10 @@ Windows builds need no cgo, so it cross-compiles from WSL like the rest: `make d
 it. `resource_windows_amd64.syso` (icon + manifest, from `build/`) is committed; regenerate it after
 changing the icon (command in `main.go`'s doc comment). The installed app keeps its config and log in
 `%APPDATA%\mhotas` (seeded from the `config.json` installed next to the exe), saves the chosen input in
-the config's `input` field, and closing the window only hides it to the tray. `--autostart=off|windows|msfs`
-is the installer's hook for the start options (registry `Run` key, and MSFS's `exe.xml` through
-`internal/msfs`). `build/installer.nsi` is the NSIS installer; CI compiles it on every PR.
+the config's `input` field, and closing the window only hides it to the tray. Start options are per user (registry
+`Run` key, and MSFS's `exe.xml` through `internal/msfs`), but the elevated installer may run as another
+admin account, so it only records the choice in `HKLM\Software\mHOTAS` `Startup` and the app applies
+it for each user on launch; `--autostart=off|windows|msfs` sets them directly (the uninstaller uses `off`). `build/installer.nsi` is the NSIS installer; CI compiles it on every PR.
 
 To check the sim's side of a change against a live MSFS: the server logs a `sim` line whenever the
 sim's control state (flaps, gear, spoilers, throttle, trim, ...) changes, and `make probe VARS='...'`

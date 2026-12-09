@@ -42,7 +42,7 @@ func main() {
 
 func run() error {
 	minimized := flag.Bool("minimized", false, "start hidden in the tray (used by autostart)")
-	autostart := flag.String("autostart", "", "set by the installer, then exit: off, windows or msfs")
+	autostart := flag.String("autostart", "", "set startup entries for this user, then exit: off, windows or msfs")
 	flag.Parse()
 
 	if *autostart != "" {
@@ -64,6 +64,7 @@ func run() error {
 	defer logFile.Close()
 	tail := logtail.New(500)
 	log := slog.New(slog.NewMultiHandler(slog.NewTextHandler(logFile, nil), tail))
+	applyInstallChoice(dir, log.Warn)
 
 	svc := &Service{dir: dir, configPath: configPath, log: log, tail: tail}
 	assets, _ := fs.Sub(frontend, "frontend")
